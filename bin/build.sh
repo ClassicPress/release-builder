@@ -69,7 +69,7 @@ for v in \
 	fi
 done
 
-for p in git nvm convert $SED_COMMAND; do
+for p in git nvm convert php $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
 		echo "Program/function \`$p\` not found, make sure it is installed!" >&2
 		exit 1
@@ -203,6 +203,24 @@ wait_action() {
 
 wait_input() {
 	wait_impl input "$@"
+}
+
+# Stop if a PHP file in the build has a syntax error
+check_php_syntax() {
+	for file in $(find . -name '*.php' -not -path './.git/*'); do
+		if ! php -l "$file" > /dev/null; then
+			echo "PHP syntax error in $file" >&2
+			exit 1
+		fi
+	done
+}
+
+# Stop if the build does not have the release version
+check_build_version() {
+	if ! grep -qF "\$cp_version = '$VERSION';" wp-includes/version.php; then
+		echo "wp-includes/version.php does not have version '$VERSION'" >&2
+		exit 1
+	fi
 }
 
 
@@ -343,6 +361,10 @@ wait_cmd 'release-git-commit' \
 	git commit -m "Release $VERSION"
 wait_cmd 'release-check-files' \
 	../bin/check-release-files.pl
+wait_cmd 'release-check-php-syntax' \
+	check_php_syntax
+wait_cmd 'release-check-version' \
+	check_build_version
 
 wait_cmd 'release-finish' \
 	GIT_COMMITTER_NAME='ClassyBot Releases' \
