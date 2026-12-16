@@ -22,7 +22,7 @@ GPG on your computer.
 
 Run `bin/build.sh`.  It will display usage information that indicates the
 correct arguments, which include the current version number and the previous
-version number.  Security releases should also use the `hotfix` argument to do
+version number.  Security releases should also use the `--hotfix` argument to do
 a hotfix release according to the
 [`git flow` model](https://nvie.com/posts/a-successful-git-branching-model/),
 and regular releases should not.  For example:
@@ -31,7 +31,7 @@ and regular releases should not.  For example:
 
   This will release a new version `1.2.0` based on the code in the `develop` branch.
 
-- **Security release**: `bin/build.sh 1.1.2 1.1.1 hotfix`
+- **Security release**: `bin/build.sh 1.1.2 1.1.1 --hotfix`
 
   This will release a new version `1.1.2` based on the code in the `master` branch.
 

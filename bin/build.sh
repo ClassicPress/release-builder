@@ -37,12 +37,12 @@ RUN_TYPE=""
 
 # Read the optional arguments after the two version numbers
 for arg in "${@:3}"; do
-	if [ "$arg" = hotfix ]; then
+	if [ "$arg" = --hotfix ]; then
 		RELEASE_TYPE="hotfix"
-	elif [ "$arg" = dryrun ]; then
+	elif [ "$arg" = --dryrun ]; then
 		RUN_TYPE="dryrun"
 	else
-		echo "Unknown argument '$arg'. Allowed: hotfix, dryrun" >&2
+		echo "Unknown argument '$arg'. Allowed: --hotfix, --dryrun" >&2
 		exit 1
 	fi
 done
@@ -69,7 +69,7 @@ for v in \
 	if [ -z "${!v}" ]; then
 		echo "$v variable not set!" >&2
 		if [[ "$v" = *VERSION* ]]; then
-			echo "Usage : $0 NEW_VERSION LAST_VERSION [hotfix] [dryrun]" >&2
+			echo "Usage : $0 NEW_VERSION LAST_VERSION [--hotfix] [--dryrun]" >&2
 			echo "See   : $GITHUB_URL_RELEASE/releases" >&2
 		fi
 		exit 1
