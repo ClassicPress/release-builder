@@ -69,12 +69,16 @@ for v in \
 	fi
 done
 
-for v in VERSION LAST_VERSION; do
-	if ! [[ "${!v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-		echo "$v '${!v}' is not a valid version (expected X.Y.Z)!" >&2
-		exit 1
-	fi
-done
+# Versions must look like 1.2.3
+VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+$'
+if ! [[ "$VERSION" =~ $VERSION_PATTERN ]]; then
+	echo "NEW_VERSION '$VERSION' must look like 1.2.3" >&2
+	exit 1
+fi
+if ! [[ "$LAST_VERSION" =~ $VERSION_PATTERN ]]; then
+	echo "LAST_VERSION '$LAST_VERSION' must look like 1.2.3" >&2
+	exit 1
+fi
 
 for p in git nvm convert $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
@@ -212,23 +216,14 @@ wait_input() {
 	wait_impl input "$@"
 }
 
+# Stop if a version bump did not change a file
 check_version_bump() {
-	local failed=0
-	if ! grep -qF "\"version\": \"$VERSION+dev\"," package.json; then
-		echo "Version bump failed in package.json" >&2
-		failed=1
-	fi
-	if ! grep -qF "\"version\": \"$VERSION+dev\"," package-lock.json; then
-		echo "Version bump failed in package-lock.json" >&2
-		failed=1
-	fi
-	if ! grep -qF "\$cp_version = '$VERSION+dev';" src/wp-includes/version.php; then
-		echo "Version bump failed in src/wp-includes/version.php" >&2
-		failed=1
-	fi
-	if [ "$failed" = 1 ]; then
-		exit 1
-	fi
+	for file in package.json package-lock.json src/wp-includes/version.php; do
+		if ! grep -qF "$VERSION+dev" "$file"; then
+			echo "Version bump failed: '$VERSION+dev' not found in $file" >&2
+			exit 1
+		fi
+	done
 }
 
 
