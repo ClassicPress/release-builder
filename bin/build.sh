@@ -205,29 +205,22 @@ wait_input() {
 	wait_impl input "$@"
 }
 
-# Check the build before the release tag is signed
-smoke_test_build() {
-	local failed=0
-
-	echo "Checking PHP syntax of every file in the build..." >&2
-	while IFS= read -r -d '' file; do
-		if ! output=$(php -l "$file" 2>&1); then
-			echo "$output" >&2
-			failed=1
+# Stop if a PHP file in the build has a syntax error
+check_php_syntax() {
+	for file in $(find . -name '*.php' -not -path './.git/*'); do
+		if ! php -l "$file" > /dev/null; then
+			echo "PHP syntax error in $file" >&2
+			exit 1
 		fi
-	done < <(find . -path ./.git -prune -o -name '*.php' -print0)
+	done
+}
 
-	echo "Checking the version in wp-includes/version.php..." >&2
+# Stop if the build does not have the release version
+check_build_version() {
 	if ! grep -qF "\$cp_version = '$VERSION';" wp-includes/version.php; then
 		echo "wp-includes/version.php does not have version '$VERSION'" >&2
-		failed=1
-	fi
-
-	if [ "$failed" = 1 ]; then
-		echo "Smoke test failed. The release is not signed." >&2
 		exit 1
 	fi
-	echo "Smoke test passed." >&2
 }
 
 
@@ -368,8 +361,10 @@ wait_cmd 'release-git-commit' \
 	git commit -m "Release $VERSION"
 wait_cmd 'release-check-files' \
 	../bin/check-release-files.pl
-wait_cmd 'release-smoke-test' \
-	smoke_test_build
+wait_cmd 'release-check-php-syntax' \
+	check_php_syntax
+wait_cmd 'release-check-version' \
+	check_build_version
 
 wait_cmd 'release-finish' \
 	GIT_COMMITTER_NAME='ClassyBot Releases' \
