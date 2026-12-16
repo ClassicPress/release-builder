@@ -69,6 +69,13 @@ for v in \
 	fi
 done
 
+for v in VERSION LAST_VERSION; do
+	if ! [[ "${!v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+		echo "$v '${!v}' is not a valid version (expected X.Y.Z)!" >&2
+		exit 1
+	fi
+done
+
 for p in git nvm convert $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
 		echo "Program/function \`$p\` not found, make sure it is installed!" >&2
@@ -205,6 +212,25 @@ wait_input() {
 	wait_impl input "$@"
 }
 
+check_version_bump() {
+	local failed=0
+	if ! grep -qF "\"version\": \"$VERSION+dev\"," package.json; then
+		echo "Version bump failed in package.json" >&2
+		failed=1
+	fi
+	if ! grep -qF "\"version\": \"$VERSION+dev\"," package-lock.json; then
+		echo "Version bump failed in package-lock.json" >&2
+		failed=1
+	fi
+	if ! grep -qF "\$cp_version = '$VERSION+dev';" src/wp-includes/version.php; then
+		echo "Version bump failed in src/wp-includes/version.php" >&2
+		failed=1
+	fi
+	if [ "$failed" = 1 ]; then
+		exit 1
+	fi
+}
+
 
 ###
 # Main program logic
@@ -262,6 +288,9 @@ wait_cmd 'dev-version-bump-version-php' \
 	$SED_COMMAND -ri \
 	"s#^(\\\$cp_version = )'[^\']+';\$#\\1'$VERSION+dev';#" \
 	src/wp-includes/version.php
+
+wait_cmd 'dev-version-check' \
+	check_version_bump
 
 git diff
 wait_action 'dev-version-inspect' \
