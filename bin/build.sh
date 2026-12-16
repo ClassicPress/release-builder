@@ -33,9 +33,21 @@ cd ..
 VERSION="$1"
 LAST_VERSION="$2"
 RELEASE_TYPE="release"
-[ "$3" = hotfix ] && RELEASE_TYPE="hotfix"
-[ "$3" = dryrun ] && RUN_TYPE="dryrun"
-[ "$4" = dryrun ] && RUN_TYPE="dryrun"
+for arg in "${@:3}"; do
+	case "$arg" in
+		hotfix)
+			RELEASE_TYPE="hotfix"
+			;;
+		dryrun)
+			RUN_TYPE="dryrun"
+			;;
+		*)
+			echo "Unknown argument: $arg" >&2
+			echo "Usage : $0 NEW_VERSION LAST_VERSION [hotfix] [dryrun]" >&2
+			exit 1
+			;;
+	esac
+done
 GITHUB_URL_CORE="https://github.com/ClassicPress/ClassicPress"
 GITHUB_URL_RELEASE="https://github.com/ClassicPress/ClassicPress-release"
 
