@@ -33,9 +33,20 @@ cd ..
 VERSION="$1"
 LAST_VERSION="$2"
 RELEASE_TYPE="release"
-[ "$3" = hotfix ] && RELEASE_TYPE="hotfix"
-[ "$3" = dryrun ] && RUN_TYPE="dryrun"
-[ "$4" = dryrun ] && RUN_TYPE="dryrun"
+RUN_TYPE=""
+
+# Read the optional arguments after the two version numbers
+for arg in "${@:3}"; do
+	if [ "$arg" = --hotfix ]; then
+		RELEASE_TYPE="hotfix"
+	elif [ "$arg" = --dryrun ]; then
+		RUN_TYPE="dryrun"
+	else
+		echo "Unknown argument '$arg'. Allowed: --hotfix, --dryrun" >&2
+		exit 1
+	fi
+done
+
 GITHUB_URL_CORE="https://github.com/ClassicPress/ClassicPress"
 GITHUB_URL_RELEASE="https://github.com/ClassicPress/ClassicPress-release"
 
@@ -58,7 +69,7 @@ for v in \
 	if [ -z "${!v}" ]; then
 		echo "$v variable not set!" >&2
 		if [[ "$v" = *VERSION* ]]; then
-			echo "Usage : $0 NEW_VERSION LAST_VERSION [hotfix] [dryrun]" >&2
+			echo "Usage : $0 NEW_VERSION LAST_VERSION [--hotfix] [--dryrun]" >&2
 			echo "See   : $GITHUB_URL_RELEASE/releases" >&2
 		fi
 		exit 1
@@ -68,6 +79,17 @@ for v in \
 		exit 1
 	fi
 done
+
+# Versions must look like 1.2.3
+VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+$'
+if ! [[ "$VERSION" =~ $VERSION_PATTERN ]]; then
+	echo "NEW_VERSION '$VERSION' must look like 1.2.3" >&2
+	exit 1
+fi
+if ! [[ "$LAST_VERSION" =~ $VERSION_PATTERN ]]; then
+	echo "LAST_VERSION '$LAST_VERSION' must look like 1.2.3" >&2
+	exit 1
+fi
 
 for p in git nvm convert php $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
@@ -193,6 +215,16 @@ wait_impl() {
 	fi
 }
 
+# Stop if a version bump did not change a file
+check_version_bump() {
+	for file in package.json package-lock.json src/wp-includes/version.php; do
+		if ! grep -qF "$VERSION+dev" "$file"; then
+			echo "Version bump failed: '$VERSION+dev' not found in $file" >&2
+			exit 1
+		fi
+	done
+}
+
 wait_cmd() {
 	wait_impl cmd "$@"
 }
@@ -281,6 +313,9 @@ wait_cmd 'dev-version-bump-version-php' \
 	"s#^(\\\$cp_version = )'[^\']+';\$#\\1'$VERSION+dev';#" \
 	src/wp-includes/version.php
 
+wait_cmd 'dev-version-check' \
+	check_version_bump
+
 git diff
 wait_action 'dev-version-inspect' \
 	"inspect above output:" \
@@ -329,10 +364,8 @@ wait_cmd 'dev-nvm-use' \
 	nvm use
 wait_cmd 'dev-npm-install' \
 	npm install
-wait_cmd 'dev-npm-install-grunt' \
-	npm list grunt-cli || npm install -g grunt-cli
 wait_cmd 'release-build' \
-	CLASSICPRESS_RELEASE=true grunt build
+	CLASSICPRESS_RELEASE=true npm run grunt build
 
 wait_cmd '' \
 	cd "$CP_RELEASE_PATH"
