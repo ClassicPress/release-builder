@@ -33,9 +33,20 @@ cd ..
 VERSION="$1"
 LAST_VERSION="$2"
 RELEASE_TYPE="release"
-[ "$3" = hotfix ] && RELEASE_TYPE="hotfix"
-[ "$3" = dryrun ] && RUN_TYPE="dryrun"
-[ "$4" = dryrun ] && RUN_TYPE="dryrun"
+RUN_TYPE=""
+
+# Read the optional arguments after the two version numbers
+for arg in "${@:3}"; do
+	if [ "$arg" = --hotfix ]; then
+		RELEASE_TYPE="hotfix"
+	elif [ "$arg" = --dryrun ]; then
+		RUN_TYPE="dryrun"
+	else
+		echo "Unknown argument '$arg'. Allowed: --hotfix, --dryrun" >&2
+		exit 1
+	fi
+done
+
 GITHUB_URL_CORE="https://github.com/ClassicPress/ClassicPress"
 GITHUB_URL_RELEASE="https://github.com/ClassicPress/ClassicPress-release"
 
@@ -58,7 +69,7 @@ for v in \
 	if [ -z "${!v}" ]; then
 		echo "$v variable not set!" >&2
 		if [[ "$v" = *VERSION* ]]; then
-			echo "Usage : $0 NEW_VERSION LAST_VERSION [hotfix] [dryrun]" >&2
+			echo "Usage : $0 NEW_VERSION LAST_VERSION [--hotfix] [--dryrun]" >&2
 			echo "See   : $GITHUB_URL_RELEASE/releases" >&2
 		fi
 		exit 1
@@ -80,7 +91,7 @@ if ! [[ "$LAST_VERSION" =~ $VERSION_PATTERN ]]; then
 	exit 1
 fi
 
-for p in git nvm convert $SED_COMMAND; do
+for p in git nvm magick $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
 		echo "Program/function \`$p\` not found, make sure it is installed!" >&2
 		exit 1
@@ -335,10 +346,8 @@ wait_cmd 'dev-nvm-use' \
 	nvm use
 wait_cmd 'dev-npm-install' \
 	npm install
-wait_cmd 'dev-npm-install-grunt' \
-	npm list grunt-cli || npm install -g grunt-cli
 wait_cmd 'release-build' \
-	CLASSICPRESS_RELEASE=true grunt build
+	CLASSICPRESS_RELEASE=true npm run grunt build
 
 wait_cmd '' \
 	cd "$CP_RELEASE_PATH"
