@@ -225,18 +225,6 @@ check_version_bump() {
 	done
 }
 
-wait_cmd() {
-	wait_impl cmd "$@"
-}
-
-wait_action() {
-	wait_impl action "$@"
-}
-
-wait_input() {
-	wait_impl input "$@"
-}
-
 # Stop if a PHP file in the build has a syntax error
 check_php_syntax() {
 	for file in $(find . -name '*.php' -not -path './.git/*'); do
@@ -253,6 +241,18 @@ check_build_version() {
 		echo "wp-includes/version.php does not have version '$VERSION'" >&2
 		exit 1
 	fi
+}
+
+wait_cmd() {
+	wait_impl cmd "$@"
+}
+
+wait_action() {
+	wait_impl action "$@"
+}
+
+wait_input() {
+	wait_impl input "$@"
 }
 
 
