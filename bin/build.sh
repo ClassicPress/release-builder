@@ -204,6 +204,16 @@ wait_impl() {
 	fi
 }
 
+# Stop if a version bump did not change a file
+check_version_bump() {
+	for file in package.json package-lock.json src/wp-includes/version.php; do
+		if ! grep -qF "$VERSION+dev" "$file"; then
+			echo "Version bump failed: '$VERSION+dev' not found in $file" >&2
+			exit 1
+		fi
+	done
+}
+
 wait_cmd() {
 	wait_impl cmd "$@"
 }
@@ -214,16 +224,6 @@ wait_action() {
 
 wait_input() {
 	wait_impl input "$@"
-}
-
-# Stop if a version bump did not change a file
-check_version_bump() {
-	for file in package.json package-lock.json src/wp-includes/version.php; do
-		if ! grep -qF "$VERSION+dev" "$file"; then
-			echo "Version bump failed: '$VERSION+dev' not found in $file" >&2
-			exit 1
-		fi
-	done
 }
 
 
